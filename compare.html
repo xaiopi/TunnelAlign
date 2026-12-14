@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>隧道衬砌 · 结构配准对照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f6;color:#173044;font:14px/1.65 "Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1610px;padding:23px 3.1vw 34px;margin:auto}
+.row,header,footer,.choice,.status,.buttons,.cap{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
+header,.status,.cap,footer{justify-content:space-between}
+header{margin-bottom:18px}
+small,.muted{color:#536776;font-size:13px}
+.eyebrow{color:#23645f;font-size:11px;letter-spacing:2px;font-weight:600}
+h1{font-size:clamp(21px,2vw,27px);line-height:1.4;margin:4px 0 0}
+h2{font-size:17px;margin:0}
+.panel{background:#fff;border:1px solid #d5dfe3;border-radius:11px;overflow:hidden}
+#kpis{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:17px;padding:14px 0}
+#kpis>div{padding:0 21px;border-right:1px solid #dae4e8}
+#kpis>div:last-child{border-right:none}
+#kpis b{display:block;font-size:24px;letter-spacing:-.4px;line-height:1.5;font-weight:650}
+#kpis em{font-size:14px;font-weight:400;font-style:normal;letter-spacing:0;color:#62707a}
+#kpis b.good{color:#006859}
+#kpis[hidden],[hidden]{display:none!important}
+button,select{font:inherit;padding:7px 12px;min-height:37px;cursor:pointer;border-radius:7px;border:1px solid #c3d1d9;background:#fff;color:#173044;max-width:100%}
+button:hover,select:hover{border-color:#07685e}button[aria-pressed=true]{background:#0b655e;color:white;border-color:#0b655e}
+button:disabled{cursor:default;color:#959fa6;background:#e9ecee;border-color:#d7dfe3}
+#sel{min-width:165px}
+.choice,.buttons{gap:6px}
+label{display:flex;gap:6px;align-items:center}input{accent-color:#07685e;max-width:90px}
+.status{padding:12px 0}
+#caseTag{font-weight:600;color:#075f58;padding-right:8px}
+#caseTag.bad{color:#9d411d}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.cap{padding:10px 14px}
+.cap b{font-weight:600}
+.cap span{color:#4d6471;font-family:Consolas,monospace;font-size:14px}
+.box{position:relative;background:#101316;height:clamp(348px,50vh,730px);overflow:hidden}
+canvas{width:100%;height:100%;display:block;cursor:crosshair}
+.dot{width:10px;height:10px;display:inline-block;border-radius:3px;background:#11d9d1}
+.hint{margin:12px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+p{margin:7px 0}a{color:#07685e;text-underline-offset:4px}
+details{padding:14px 17px;margin:13px 0}
+summary{cursor:pointer;font-weight:600}
+#cases{overflow:auto;max-height:420px;margin-top:12px}
+table{border-collapse:collapse;width:100%;white-space:nowrap}
+th,td{padding:7px 12px;text-align:right;border-bottom:1px solid #e4e9eb}
+th{position:sticky;top:0;background:#eef3f5;z-index:2}th:first-child,td:first-child{text-align:left}
+td button{padding:0;border:none;min-height:24px;color:#07685e;text-decoration:underline}
+#reason{font-size:14px;color:#924313;background:#fff1df;padding:10px 13px;border-radius:6px}
+footer{padding-top:10px}
+@media(max-width:900px){.cols{grid-template-columns:1fr}.box{height:48vh}#kpis{grid-template-columns:1fr 1fr;gap:12px 0}#kpis>div{padding:0 12px}#kpis>div:nth-child(2){border:0}#kpis b{font-size:20px}}
+@media(max-width:590px){main{padding:15px 10px}#sel{min-width:120px}button,select{padding:6px 9px;font-size:13px}#kpis b{font-size:19px}.box{height:43vh}.choice{gap:5px}.status{gap:10px}.cap{padding:9px 11px}#kpis small{font-size:12px}}
+
+#mapbox{padding:15px 18px;margin:14px 0}
+#mapbox h2{display:inline;margin-right:8px}
+#mapbox .key{display:flex;gap:12px 20px;flex-wrap:wrap;margin:6px 0;font-size:13px}
+#mapbox .mapline{display:grid;grid-template-columns:40px 1fr;align-items:start;gap:8px;margin-top:9px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(32px,1fr));gap:4px}
+.tiles button{padding:0;min-height:25px;font:12px/1.7 Consolas,monospace;border-radius:4px}
+.ok{color:#00564f;background:#c6e8e0;border-color:#b0dcd2}
+.warn{color:#873b08;background:#ffe0ac;border-color:#efca90}
+.miss{color:#4b5260;background:#e4e7ec;border:1px dashed #8791a3}
+.key span{padding:1px 7px;border-radius:3px}
+.tiles button.picked{outline:2px solid #183948;outline-offset:0}
+#reason{margin:10px 0}
+#scale{padding:4px 0;display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+#scale span{display:inline-flex;gap:5px;align-items:center;font-size:13px}
+#scale i{width:19px;height:10px;border-radius:2px;display:inline-block}
+#threed,#alpha{accent-color:#08655f}
+@media(max-width:580px){.tiles{grid-template-columns:repeat(auto-fill,minmax(34px,1fr))}.tiles button{min-height:31px}}
+</style></head>
+<body><main>
+<header><div><div class="eyebrow">隧道衬砌　 /　 XYZI × IMAGE</div><h1 id="title">点云与图像 · 配准对照</h1></div>
+<div class="choice" id="chooser"><select id="filter" aria-label="按结果筛选"><option value="all">全部结果</option><option value="pass">P95 ≤ 3 px</option><option value="over">P95 超过 3 px</option><option value="failed">未通过检验</option></select><button id="prev" aria-label="上一组">‹</button><select id="sel" aria-label="选择编号"></select><button id="next" aria-label="下一组">›</button></div>
+</header>
+<section class="panel" id="kpis" hidden></section>
+<div class="status">
+<div class="buttons"><button id="overlay" aria-pressed="true">结构叠加</button><button id="gray">黑白三维</button><button id="raw">原始照片</button><button id="heat" hidden>误差分布</button></div>
+<div class="buttons"><button id="coarse">边缘粗配准</button><button id="refined" aria-pressed="true">最终输出</button></div>
+<div class="buttons"><label>叠加浓度<input type="range" min="0" max="100" value="71" id="alpha"></label><button id="fit">复位</button></div>
+</div>
+<section class="cols">
+<div class="panel"><div class="cap"><b id="before">输入</b><span id="be"></span></div><div class="box"><canvas id="a" aria-label="输入点云与照片"></canvas></div></div>
+<div class="panel"><div class="cap"><b id="after">最终输出</b><span id="af"></span></div><div class="box"><canvas id="b" aria-label="配准输出与照片"></canvas></div></div>
+</section>
+<div id="scale" hidden></div><div class="hint muted" id="help"><i class="dot"></i><span>青色为点云低强度及几何边缘的显示叠层，不含语义分类。滚轮同步缩放，拖动平移。</span></div>
+<div id="reason" hidden></div>
+<div class="status"><span id="caseTag" role="status"></span><span id="extra"></span></div>
+<div id="bench" hidden><section class="panel" id="mapbox">
+<div class="status" style="padding:0"><h2>按编号查看全部样本</h2><div class="key"><span class="ok" id="passN"></span><span class="warn" id="overN"></span><span class="miss" id="failN"></span></div></div>
+<div id="matrix"></div></section>
+<details class="panel" id="data"><summary>逐组结果　·　点击编号查看对照</summary><div id="cases"><table><thead><tr><th>编号</th><th>输入 P95</th><th>粗配准 P95</th><th>最终 P95</th><th>旋转误差</th><th>平移误差</th><th>验证通过 / 总窗口</th><th>结果</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+<details class="panel"><summary>如何理解这组结果</summary><div id="method"></div></details>
+<footer><a href="逐组结果.csv" download>导出逐组 CSV</a><a id="cloudLink" href="黑白点云查看器.html">黑白点云查看器</a></footer>
+</div>
+</main>
+<script>
+const pack=/*payload*/;
+const $=id=>document.getElementById(id),rows=pack.cases,stats=pack.summary,fmt=(v,d=2)=>v==null?'—':Number(v).toFixed(d);
+let filtered=rows,ix=0,cur,photo,cloud,mode='overlay',stage='refined',zoom=1,ox=.5,oy=.5,drag=null,token=0;
+function label(r){return !r.T?'未通过检验':!r.final?'已估计位姿':r.final.p95<=3?'P95 ≤ 3 px':'P95 超过 3 px'}
+function metric(name,v,u='',cl=''){return '<div><small>'+name+'</small><b class="'+cl+'">'+v+' <em>'+u+'</em></b></div>'}
+if(stats){
+ $('title').textContent='结构配准 · 10 组错位复测';
+ $('bench').hidden=$('kpis').hidden=false;
+ $('kpis').innerHTML=metric('位姿通过内部检验',stats.accepted,'/ '+stats.n)+metric('回投 P95 ≤ 3 px',stats.pass,'/ '+stats.n+'　'+fmt(stats.pass*100/stats.n,1)+'%','good')+metric('仅用结构粗配准达标',stats.coarse_pass,'/ '+stats.n)+metric('已估计组 P95 中位数',fmt(stats.median,3),'px');
+ $('method').innerHTML='<p>每组加入 3° 旋转和 80 mm 平移，每组使用固定的扰动方向与内参。只向求解器输入扰动后的 XYZ、强度、照片与相机内参。双角方向特征建立粗位姿，局部表面起伏和图像细节给出修正量，最后用分区验证筛选。</p><p>误差按原图像素计算。每组全部点的误差取第 95 百分位，越界点保留。内部检验通过后仍可能超出 3 px。未通过组不输出位姿，计入总组数。预览使用抽稀点与缩略图，表格按完整点云和原图计算。</p><p>以上指标用于评价本批错位恢复效果，不能用于推断仪器测量精度。</p>';
+ $('rows').innerHTML=rows.map((r,j)=>'<tr><td><button onclick="jump('+j+')">'+r.id+'</button></td><td>'+fmt(r.initial.p95)+'</td><td>'+fmt(r.structure?.p95)+'</td><td>'+fmt(r.final?.p95,3)+'</td><td>'+fmt(r.final?.rotation_deg,4)+'°</td><td>'+fmt(r.final?.translation_mm,2)+' mm</td><td>'+r.verification.count+' / '+r.verification.valid+'</td><td>'+label(r)+'</td></tr>').join('');
+}else $('chooser').hidden=true;
+
+const originalHelp=$('help').innerHTML;
+let yaw=0,pitch=0;
+const stops=[0,.25,.5,1,2,3,10,30,100,300],ramp=[[39,46,97],[41,92,166],[22,139,175],[15,171,141],[133,191,107],[244,211,72],[248,147,44],[220,74,30],[170,28,52],[110,7,54]];
+function tint(err){
+ let i=0;while(i<stops.length-2&&err>stops[i+1])i++;
+ let w=Math.min(1,(err-stops[i])/(stops[i+1]-stops[i]));
+ return ramp[i].map((x,j)=>x+(ramp[i+1][j]-x)*w)
+}
+const colors=Array.from({length:30001},(_,i)=>tint(i*.01));
+if(stats||pack.has_reference){
+ $('heat').hidden=false;
+ $('scale').innerHTML='回投误差 (px)　'+stops.map((s,i)=>'<span><i style="background:rgb('+ramp[i].join(',')+')"></i>'+(i===9?'≥ ':'')+s+'</span>').join('')+'　·　以已知真值作对照';
+}
+if(stats){
+ $('passN').textContent='P95 ≤ 3 px　'+stats.pass;
+ $('overN').textContent='P95 > 3 px　'+(stats.accepted-stats.pass);
+ $('failN').textContent='未通过检验　'+(stats.n-stats.accepted);
+ for(const group of ['3_1','3_2','3_3']){
+  const holder=document.createElement('div');holder.className='mapline';holder.innerHTML='<b>'+group+'</b><div class="tiles"></div>';
+  rows.forEach((r,j)=>{if(!r.id.startsWith(group+'_'))return;
+   const a=document.createElement('button');a.textContent=r.id.slice(-3);a.id='tile'+r.id;
+   a.className=!r.T?'miss':r.final.p95<=3?'ok':'warn';a.title=r.id+'　'+label(r)+(r.T?'　'+fmt(r.final.p95,3)+' px':'');
+   a.setAttribute('aria-label',a.title);a.onclick=()=>jump(j);holder.lastChild.appendChild(a)
+  });$('matrix').appendChild(holder)
+ }
+}
+function jump(j){$('filter').value='all';filter(rows[j].id);window.scrollTo(0,0)}
+function filter(id){
+ let f=$('filter').value;
+ filtered=rows.filter(r=>f==='all'||(f==='failed'&&!r.T)||(f==='pass'&&r.final?.p95<=3)||(f==='over'&&r.final?.p95>3));
+ if(!filtered.length){$('filter').value='all';filtered=rows}
+ $('sel').replaceChildren(...filtered.map((r,j)=>new Option(r.id+'　'+(j+1)+' / '+filtered.length,j)));
+ load(Math.max(0,filtered.findIndex(r=>r.id===id)))
+}
+function load(i){
+ const key=++token;
+ ix=(i+filtered.length)%filtered.length;cur=filtered[ix];$('sel').value=ix;
+ $('caseTag').textContent='读取 '+cur.id+' …';$('extra').textContent='';
+ $('coarse').disabled=!cur.coarse;$('refined').disabled=!cur.T;stage=cur.T?'refined':'coarse';
+ $('reason').hidden=!!cur.T;
+ if(!cur.T)$('reason').textContent=cur.coarse?'未通过局部一致性检验。右图仅展示粗配准候选，未输出最终位姿。':'没有可用的变换矩阵。右图显示原始照片。';
+ if(stats){$('cloudLink').href='黑白点云查看器.html#'+cur.id;for(const a of document.querySelectorAll('.picked'))a.classList.remove('picked');$('tile'+cur.id).classList.add('picked')}
+ if(!cur.T&&cur.coarse&&stage==='coarse')$('refined').setAttribute('aria-pressed','false');
+ if(cur.final&&cur.final.p95>3){$('reason').hidden=false;$('reason').textContent='本组内部检验通过，但相对已知真值的 P95 超过 3 px。建议检查错缝及局部轮廓。'}
+ if(!cur.coarse&&!cur.T&&mode==='heat')mode='raw';
+ $('heat').disabled=!cur.coarse&&!cur.T;
+ cloud=photo=null;zoom=1;ox=oy=.5;yaw=pitch=0;clear();
+ const img=new Image();
+ img.onload=()=>{if(key===token){photo=img;render()}};
+ img.onerror=()=>{if(key===token)$('caseTag').textContent='照片加载失败，请检查照片路径'};
+ img.src=stats?'照片/'+encodeURIComponent(cur.image):cur.image;
+ if(cur.blob)showCloud(cur);else{
+ const s=document.createElement('script');s.src='预览数据/'+cur.id+'.js';s.onload=()=>s.remove();s.onerror=()=>{if(key===token)$('caseTag').textContent='点云预览加载失败';s.remove()};document.head.appendChild(s)
+ }
+}
+function mul(A,B){return A.map(a=>B[0].map((_,j)=>a.reduce((v,x,i)=>v+x*B[i][j],0)))}
+
+function packedCloud(d){
+ const bytes=atob(d.packed),n=bytes.length/7;
+ const a=new Uint8Array(n*13),b=new DataView(a.buffer);
+ for(let i=0,j=0,p=0;i<n;i++,j+=7,p+=13){
+  for(let k=0;k<3;k++){
+   const o=j+k*2;
+   b.setFloat32(p+4*k,d.low[k]+(bytes.charCodeAt(o)+(bytes.charCodeAt(o+1)<<8))*d.scale[k],true);
+  }
+  a[p+12]=bytes.charCodeAt(j+6)
+ }
+ d.bytes=a;showCloud(d)
+}
+function showCloud(o){
+ if(o.id!==cur.id)return;
+ const s=o.bytes?null:atob(o.blob),b=o.bytes||new Uint8Array(s.length);
+ if(s)for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);
+ cloud={buf:new DataView(b.buffer),n:b.length/13};
+ const zs=[];for(let j=0;j<cloud.n;j+=Math.max(1,Math.floor(cloud.n/250)))zs.push(cloud.buf.getFloat32(j*13+8,true));
+ zs.sort((a,b)=>a-b);cloud.depth=zs[zs.length>>1];render()
+}
+function clear(){for(const k of ['a','b']){const c=$(k);c.getContext('2d').clearRect(0,0,c.width,c.height)}}
+function draw(canvas,T){
+ const ctx=canvas.getContext('2d');
+ const W=canvas.width=Math.round(canvas.clientWidth*1.6),H=canvas.height=Math.round(canvas.clientHeight*1.6);
+ const w=cur.width,h=cur.height,sc=Math.min(W/w,H/h)*zoom*(mode==='gray' ? .77 : 1),dx=W*.5-ox*w*sc,dy=H*.5-oy*h*sc;
+ ctx.fillStyle='#101316';ctx.fillRect(0,0,W,H);
+ if((mode!=='gray'&&mode!=='heat')||!T)ctx.drawImage(photo,dx,dy,w*sc,h*sc);
+ if(!T||mode==='raw')return;
+ const [r,t,v]=T,[[fx,,cx],[,fy,cy]]=cur.K;
+ const z=new Float32Array(W*H),g=new Uint8Array(W*H),heat=mode==='heat'?new Uint16Array(W*H):null;
+ const ca=Math.cos(yaw),sa=Math.sin(yaw),cb=Math.cos(pitch),sb=Math.sin(pitch),pivot=cloud.depth;z.fill(1e7);
+ const b=cloud.buf;let s0=Math.sqrt(w*h*sc*sc/cloud.n);
+ const size=Math.min(5,Math.max(1,Math.ceil(.66*s0-.36)));
+ const offsets=[];
+ for(let i=-size;i<=size;i++)for(let j=-size;j<=size;j++)if(size<2||i*i+j*j<=size*size+1)offsets.push(i*W+j);
+ for(let f=0,q=0;f<cloud.n;f++,q+=13){
+  const x=b.getFloat32(q,true),y=b.getFloat32(q+4,true),a=b.getFloat32(q+8,true);
+  let d=v[0]*x+v[1]*y+v[2]*a+v[3],X=r[0]*x+r[1]*y+r[2]*a+r[3],Y=t[0]*x+t[1]*y+t[2]*a+t[3],color=0;
+  if(d<.01)continue;
+  if(mode==='gray'){
+   const Z=d-pivot,D=-X*sa+Z*ca;X=X*ca+Z*sa;d=Y*sb+D*cb+pivot;Y=Y*cb-D*sb;
+  }
+  if(heat){
+   color=Math.min(30000,Math.round(100*Math.hypot(fx*(X/d-x/a),fy*(Y/d-y/a))));
+   X=x;Y=y;d=a
+  }
+  if(d<=0)continue;
+  const i=(dx+(X*fx/d+cx+.5)*sc)|0;
+  const j=(dy+(Y*fy/d+cy+.5)*sc)|0;
+  if(i<size||i>=W-size||j<size||j>=H-size)continue;
+  const l=j*W+i;
+  for(let u=0;u<offsets.length;u++){const k=l+offsets[u];if(d<z[k]){z[k]=d;g[k]=b.getUint8(q+12);if(heat)heat[k]=color}}
+ }
+ const layer=document.createElement('canvas');layer.width=W;layer.height=H;
+ const pen=layer.getContext('2d'),im=pen.createImageData(W,H),buf=im.data;
+ const alpha=+$('alpha').value*.01;
+ for(let k=0;k<z.length;k++){
+  if(z[k]>10000)continue;
+  let j=k*4;
+  if(mode==='gray'){buf[j]=buf[j+1]=buf[j+2]=g[k];buf[j+3]=255;continue}
+  if(heat){const rgb=colors[heat[k]];buf[j]=rgb[0];buf[j+1]=rgb[1];buf[j+2]=rgb[2];buf[j+3]=255;continue}
+  const low=(126-g[k])/55;
+  let gradient=0;
+  const l=k+size+1,m=k+(size+1)*W;
+  if(z[l]<10000)gradient=Math.max(gradient,Math.abs(z[l]-z[k]));
+  if(z[m]<10000)gradient=Math.max(gradient,Math.abs(z[m]-z[k]));
+  let response=Math.min(1,Math.max(low,(gradient-.004)*90,0));
+  if(response<=.03)continue;
+  buf[j]=0;buf[j+1]=245;buf[j+2]=227;buf[j+3]=Math.round(response*255*alpha)
+ }
+ pen.putImageData(im,0,0);
+ if(mode==='gray'){ctx.drawImage(layer,0,0);return}
+ ctx.save();ctx.beginPath();ctx.rect(dx,dy,w*sc,h*sc);ctx.clip();ctx.drawImage(layer,0,0);ctx.restore()
+}
+function render(){
+ if(!photo||!cloud)return;
+ $('scale').hidden=mode!=='heat';$('alpha').disabled=mode!=='overlay';
+ $('help').innerHTML=mode==='overlay'?originalHelp:mode==='gray'?'拖动同步旋转两组点云，滚轮缩放，按住 Shift 拖动平移。亮度取自点云强度。':mode==='heat'?'两幅图共用同一色阶和原始点位置。颜色仅反映每个点与基准投影之间的距离，不参与配准。':'左右为同一张原图。切换到结构叠加可检查配准效果。';
+ for(const id of ['coarse','refined','overlay','gray','raw','heat'])$(id).setAttribute('aria-pressed',String(id===mode||id===stage));
+ const before=cur.injected,coarse=stage==='coarse',T=coarse?cur.coarse:cur.T;
+ draw($('a'),before);draw($('b'),T?mul(T,before):null);
+ $('before').textContent=Math.abs(before[0][3])+Math.abs(before[1][3])+Math.abs(before[2][3])>1e-7?'人为错位后':'原始输入';
+ $('after').textContent=!T?'无可用输出':coarse?'结构粗配准':'自动配准后';
+ $('be').textContent=stats?'P95　'+fmt(cur.initial.p95)+' px':'';
+ $('af').textContent=stats&&T?'P95　'+fmt(coarse?cur.structure.p95:cur.final.p95,3)+' px':(!coarse&&cur.final?'P95　'+fmt(cur.final.p95,3)+' px':'');
+ $('caseTag').textContent=cur.id+'　·　'+label(cur);$('caseTag').className=(!cur.T||cur.final?.p95>3)?'bad':'';
+ $('extra').textContent=(stats||cur.verification)?'验证窗口 '+cur.verification.count+' / '+cur.verification.valid+(cur.final?'　·　旋转误差 '+fmt(cur.final.rotation_deg,4)+'°　·　平移误差 '+fmt(cur.final.translation_mm,2)+' mm':''):'';
+}
+let waiting=false;function queue(){if(waiting)return;waiting=true;requestAnimationFrame(()=>{waiting=false;render()})}
+for(const id of ['overlay','gray','raw','heat'])$(id).onclick=()=>{mode=id;render()};
+for(const id of ['coarse','refined'])$(id).onclick=()=>{stage=id;render()};
+$('alpha').oninput=queue;$('fit').onclick=()=>{zoom=1;ox=oy=.5;yaw=pitch=0;render()};
+for(const id of ['a','b']){
+ const c=$(id);c.style.touchAction='none';
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,ox,oy,yaw,pitch,e.shiftKey]};
+ c.onpointerup=c.onpointercancel=()=>drag=null;
+ c.onpointermove=e=>{if(!drag)return;if(mode==='gray'&&!drag[6]){
+ yaw=Math.max(-1.45,Math.min(1.45,drag[4]+(e.clientX-drag[0])*.006));pitch=Math.max(-1.3,Math.min(1.3,drag[5]-(e.clientY-drag[1])*.006));queue();return}
+ const s=Math.min(c.clientWidth/cur.width,c.clientHeight/cur.height)*zoom;
+ ox=drag[2]-(e.clientX-drag[0])/s/cur.width;oy=drag[3]-(e.clientY-drag[1])/s/cur.height;queue()};
+ c.onwheel=e=>{e.preventDefault();let r=c.getBoundingClientRect(),s=Math.min(r.width/cur.width,r.height/cur.height),z=Math.min(7,Math.max(1,zoom*Math.exp(-Math.sign(e.deltaY)*.21)));
+ ox+=(e.clientX-r.left-r.width*.5)/s/cur.width*(1/zoom-1/z);oy+=(e.clientY-r.top-r.height*.5)/s/cur.height*(1/zoom-1/z);zoom=z;if(zoom===1)ox=oy=.5;queue()};
+}
+$('filter').onchange=()=>filter('');$('sel').onchange=e=>load(+e.target.value);
+$('prev').onclick=()=>load(ix-1);$('next').onclick=()=>load(ix+1);
+window.addEventListener('resize',queue);filter(location.hash.slice(1)||'3_2_074');
+</script>
+</body></html>

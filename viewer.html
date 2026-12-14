@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>隧道衬砌 · 黑白点云</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101113;color:#f3f4f5;font:14px/1.6 "Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{margin:auto;max-width:2180px;padding:22px 3vw}
+header,.bar,.flex,.side,.foot,.read,.name{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.bar,.foot,.read{justify-content:space-between}
+header{padding-bottom:18px;border-bottom:1px solid #34363b}
+h1{font-size:23px;line-height:1.4;letter-spacing:.4px;margin:0;font-weight:600}
+.supra{font-size:11px;letter-spacing:2px;color:#a6adb7;margin-bottom:4px}
+.pip{display:inline-block;width:33px;height:33px;background:radial-gradient(circle,#ddd 1.3px,transparent 1.8px) 0 0/6.5px 6.5px;transform:skewY(-13deg);mask-image:linear-gradient(100deg,white 20%,#2225)}
+button,select,.download{border:1px solid #41454a;background:#202225;color:#f1f1f1;font:inherit;cursor:pointer;border-radius:7px;padding:7px 13px;text-decoration:none}
+button:hover,select:hover,.download:hover{border-color:#aaa;background:#303235}
+button[aria-pressed=true],.download{color:#191b1d;background:#eee;border-color:#eee}
+.download:hover{background:white}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}button,select{min-height:38px}
+#prev,#next{font:22px/1.1 Arial;min-width:38px}
+.bar{padding:14px 0}.bar button{padding:6px 15px}
+label{display:flex;align-items:center;gap:8px;color:#d2d4d9}
+input{accent-color:#e9e9e9;cursor:pointer;width:88px}
+.stage{display:grid;grid-template-columns:1fr;gap:12px}
+.stage.dual{grid-template-columns:1fr 1fr}
+.panel{position:relative;isolation:isolate;overflow:hidden;border:1px solid #36383b;border-radius:11px;background:#050505;min-width:0;height:clamp(390px,calc(100vh - 302px),1150px)}
+canvas{display:block;height:100%;width:100%;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}#photo{cursor:crosshair}
+.legend,.badge,.pin,.instr{pointer-events:none;position:absolute}
+.badge,.legend,.instr{font-size:12px;color:#e9ebef;background:#111214c9;padding:6px 10px;border-radius:5px}
+.badge{top:12px;left:12px}.legend{right:12px;bottom:12px;display:flex;gap:10px;align-items:center}
+.ins{width:82px;height:7px;background:linear-gradient(90deg,black,white);border:1px solid #ffffff4a}
+.instr{left:12px;bottom:12px}
+.pin{width:15px;height:15px;transform:translate(-50%,-50%);border:2px solid white;box-shadow:0 0 0 1px black,inset 0 0 0 1px black;border-radius:50%}
+.read{padding:15px 2px;gap:15px 35px}
+V{font:500 15px/1.55 Consolas,monospace}
+.read small{color:#aeb3bc;display:block;font-size:12px;margin-bottom:3px}
+.foot{border-top:1px solid #33363a;padding-top:12px;color:#aeb3bc;font-size:12px}
+a{color:#eceff1;text-underline-offset:4px} .foot a{margin-right:14px}
+#state{color:#d8dbe0;font:13px/1.6 Consolas,monospace} [hidden]{display:none!important}
+.caption{color:#c6c8ce}
+@media(max-width:950px){.instr{display:none}main{padding:16px}.stage.dual{grid-template-columns:1fr}.panel{height:60vh}.dual .panel{height:46vh}.read{justify-content:flex-start}header{gap:16px}}
+@media(max-width:560px){main{padding:14px 10px}.side,.bar,.flex{gap:6px}h1{font-size:21px}.side{width:100%}.bar button,button,select,.download{font-size:13px;padding:6px 9px}#subject{flex:1;min-width:0;max-width:calc(100% - 90px)}.side .download{margin-top:2px}.panel{height:55vh}.read{gap:10px 15px}.stage.dual .panel{height:40vh}.legend{font-size:11px}.bar{padding:10px 0}.foot{font-size:12px}.badge{font-size:11px}.supra{font-size:10px}V{font-size:13px}}
+</style></head>
+<body><main>
+<header>
+<div class="name"><div class="pip" aria-hidden="true"></div><div><div class="supra">TUNNEL LINING　 /　 XYZI</div><h1>隧道衬砌 · 黑白点云</h1></div></div>
+<div class="side"><button id="prev" aria-label="上一组">‹</button><select id="subject" aria-label="选择点云"></select><button id="next" aria-label="下一组">›</button><a class="download" id="file">配准对照</a></div>
+</header>
+<div class="bar">
+<div class="flex"><button id="front">正视</button><button id="tilt">斜视</button><button id="dual" aria-pressed="false">照片对照</button><button id="reset">复位</button></div>
+<div class="flex"><label>点径<input id="size" type="range" min="0.3" max="2.1" step=".1" value="1.1" aria-label="点径"></label><span id="state" role="status">正在读取点云</span></div>
+</div>
+<div class="stage" id="stage">
+<div class="panel" id="left" hidden><canvas id="photo" aria-label="原始照片"></canvas><div class="badge">原始照片　·　已知位姿参考</div><i id="p1" class="pin" hidden></i></div>
+<div class="panel"><canvas id="cloud" aria-label="三维灰度点云，可旋转、缩放和选点"></canvas><div class="badge" id="badge">点云强度</div><i id="p2" class="pin" hidden></i>
+<div class="instr">拖动旋转　·　右键平移　·　滚轮缩放　·　单击选点</div><div class="legend">强度　0 <span class="ins"></span> 255</div>
+</div></div>
+<div class="read">
+<div><small>完整点数</small><v id="total">—</v></div>
+<div><small>均匀抽稀预览</small><v id="count">—</v></div>
+<div><small>选中点 X / Y / Z　(m)</small><v id="value">—</v></div>
+<div><small>点云强度 I</small><v id="int">—</v></div>
+<div><small>点云属性</small><v>X　Y　Z　I</v></div>
+</div>
+<div class="foot"><span>三维预览采用抽稀点。切换照片对照后可选点，查看对应位置。</span><a href="结构配准报告.html">查看 10 组配准结果</a></div>
+</main>
+<script>
+'use strict';
+const list=/*catalog*/;
+const $=x=>document.getElementById(x),c=$('cloud'),p=$('photo'),g=c.getContext('2d',{alpha:false}),t=p.getContext('2d',{alpha:false}),fmt=x=>x.toLocaleString('zh-CN');
+let ix=0,n=0,S,M,X,Y,Z,I,u,v,shot,B,buffer,hit,zbuf,W,H,pending=false,panX=0,panY=0,zoom=1,yaw=-.27,pitch=.14,selected=-1,dual=false,drag=null,anchor=0;
+list.forEach((m,j)=>$('subject').add(new Option(m.id+'　　 '+(j+1)+' / '+list.length,j)));
+function load(j){
+ ix=(j+list.length)%list.length;M=list[ix];$('subject').value=ix;
+ shot=null;n=0;S=null;selected=-1;$('state').textContent='正在读取 '+M.id;
+ $('file').href='结构配准报告.html#'+M.id;
+ $('badge').textContent=M.id+'　/　点云强度';$('total').textContent=$('count').textContent=$('value').textContent=$('int').textContent='—';
+ $('p1').hidden=$('p2').hidden=true;g.clearRect(0,0,c.width,c.height);t.clearRect(0,0,p.width,p.height);
+ const script=document.createElement('script'),id=M.id;script.src='预览数据/'+id+'.js';
+ script.onload=()=>script.remove();script.onerror=()=>{if(id===M.id)$('state').textContent='请检查预览数据文件夹';script.remove()};
+ document.head.appendChild(script);if(dual)loadPhoto()
+}
+function loadPhoto(){
+ if(shot)return;
+ const image=shot=new Image();
+ image.onload=()=>{if(shot===image)redraw()};image.onerror=()=>{if(shot===image)$('state').textContent='未找到旁边的参考照片'};
+ image.src='照片/'+encodeURIComponent(M.image)
+}
+
+function packedCloud(d){
+ const bytes=atob(d.packed),n=bytes.length/7;
+ const a=new Uint8Array(n*13),b=new DataView(a.buffer);
+ for(let i=0,j=0,p=0;i<n;i++,j+=7,p+=13){
+  for(let k=0;k<3;k++){
+   const o=j+k*2;
+   b.setFloat32(p+4*k,d.low[k]+(bytes.charCodeAt(o)+(bytes.charCodeAt(o+1)<<8))*d.scale[k],true);
+  }
+  a[p+12]=bytes.charCodeAt(j+6)
+ }
+ d.bytes=a;showCloud(d)
+}
+function showCloud(d){
+ if(d.id!==M.id)return;
+ S=d;const a=d.bytes;delete d.bytes;
+ const b=new DataView(a.buffer);n=a.length/13;const arr=()=>new Float32Array(n);
+ X=arr();Y=arr();Z=arr();u=arr();v=arr();I=new Uint8Array(n);
+ const [[fx,,cx],[,fy,cy]]=M.K;
+ for(let j=0,k=0;j<n;j++,k+=13){
+ X[j]=b.getFloat32(k,true);Y[j]=b.getFloat32(k+4,true);Z[j]=b.getFloat32(k+8,true);I[j]=a[k+12];
+ u[j]=X[j]*fx/Z[j]+cx;v[j]=Y[j]*fy/Z[j]+cy
+ }
+ $('total').textContent=fmt(d.n);$('count').textContent=fmt(n);reset(!dual);resize()
+}
+function reset(slant=false){yaw=slant?-.27:0;pitch=slant ? .14 : 0;zoom=1;panX=panY=0;selected=-1;redraw()}
+function resize(){
+ if(!n)return;
+ W=Math.max(250,Math.min(2200,Math.round(c.clientWidth*1.3)));H=Math.round(W*c.clientHeight/c.clientWidth);
+ c.width=W;c.height=H;p.width=W;p.height=H;
+ buffer=g.createImageData(W,H);B=new Uint32Array(buffer.data.buffer);zbuf=new Float32Array(W*H);hit=new Int32Array(W*H);redraw()
+}
+function redraw(){if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;if(n)draw()})}}
+function pin(el,x,y){
+ el.hidden=selected<0||x<0||y<0||x>=W||y>=H||!Number.isFinite(x+y);
+ if(!el.hidden){el.style.left=x/W*100+'%';el.style.top=y/H*100+'%'}
+}
+function draw(){
+ const [[fx,,cx],[,fy,cy]]=M.K,ox=W/2+panX*W,oy=H/2+panY*H,sc=.953*zoom*Math.min(W/M.width,H/M.height);
+ const ca=Math.cos(yaw),sa=Math.sin(yaw),cb=Math.cos(pitch),sb=Math.sin(pitch),d=S.d;
+ let fit=1;
+ if(yaw!==0||pitch!==0){
+   let bound=1;
+   for(let i=0;i<n;i+=57){
+     const x=X[i],y=Y[i],z=Z[i]-d,q=ca*z-sa*x,T=sb*y+cb*q+d;
+     if(T<=0)continue;
+     bound=Math.max(bound,2*sc/zoom/T*Math.max(Math.abs((x*ca+z*sa)*fx/W),Math.abs((y*cb-sb*q)*fy/H))/.935)
+   }
+   fit=1/bound
+ }
+ const step=sc*Math.max(fx,fy)*S.step*.0003*fit;
+ const sz=Number($('size').value),radius=Math.min(7,Math.max(sz>=1?1:0,Math.ceil(step*sz*.64-.48)));
+ const off=[];for(let y=-radius;y<=radius;y++)for(let x=-radius;x<=radius;x++)if(radius<2||x*x+y*y<=radius*radius+1)off.push(y*W+x);
+ const ds=new Int32Array(off);
+ B.fill(0xff050505);zbuf.fill(Infinity);hit.fill(-1);
+ let mx=-1,my=-1;
+ for(let i=0;i<n;i++){
+   const x=X[i],y=Y[i],z=Z[i]-d,q=ca*z-sa*x,T=sb*y+cb*q+d;
+   if(T<=0)continue;
+   const k=sc*fit/T;
+   const sx=(ox+(x*ca+z*sa)*fx*k)|0,sy=(oy+(y*cb-sb*q)*fy*k)|0;
+   if(i===selected){mx=sx;my=sy}
+   if(sx<radius||sy<radius||sx>=W-radius||sy>=H-radius)continue;
+   const j=sy*W+sx,col=0xff000000|(I[i]*65793);
+   for(let l=0;l<ds.length;l++){const a=j+ds[l];if(T<zbuf[a]){zbuf[a]=T;hit[a]=i;B[a]=col}}
+ }
+ g.putImageData(buffer,0,0);pin($('p2'),mx,my);
+ if(dual){
+  t.fillStyle='#050505';t.fillRect(0,0,W,H);
+  if(shot&&shot.naturalWidth)t.drawImage(shot,ox-(cx+.5)*sc,oy-(cy+.5)*sc,sc*M.width,sc*M.height);
+  pin($('p1'),ox+(u[selected]-cx)*sc,oy+(v[selected]-cy)*sc)
+ }
+ $('value').textContent=selected<0?'—':[X[selected],Y[selected],Z[selected]].map(x=>x.toFixed(4)).join(' / ');
+ $('int').textContent=selected<0?'—':String(I[selected]);
+ $('state').textContent=M.id+'　'+Math.round(zoom*100)+'%';
+ $('front').setAttribute('aria-pressed',String(yaw===0&&pitch===0));$('tilt').setAttribute('aria-pressed',String(yaw===-.27&&pitch===.14));
+}
+function coords(e,el){const b=el.getBoundingClientRect();return [(e.clientX-b.left)*W/b.width,(e.clientY-b.top)*H/b.height]}
+c.oncontextmenu=e=>e.preventDefault();
+c.onpointerdown=e=>{if(!n)return;drag={x:e.clientX,y:e.clientY,yaw,pitch,panX,panY,pan:e.button!==0||e.shiftKey};c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{if(!drag)return;const a=e.clientX-drag.x,b=e.clientY-drag.y;
+ if(drag.pan){panX=drag.panX+a/c.clientWidth;panY=drag.panY+b/c.clientHeight}
+ else{yaw=Math.min(1.4,Math.max(-1.4,drag.yaw+a*.006));pitch=Math.min(1.35,Math.max(-1.35,drag.pitch-b*.006))}
+ redraw()
+};
+c.onpointercancel=()=>drag=null;
+c.onpointerup=e=>{if(!drag)return;if(!drag.pan&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4){
+ let [x,y]=coords(e,c),best=1000,res=-1;
+ for(let a=-7;a<=7;a++)for(let b=-7;b<=7;b++){const i=Math.floor(x)+a,j=Math.floor(y)+b;if(i<0||i>=W||j<0||j>=H)continue;const k=hit[j*W+i];if(k>=0&&a*a+b*b<best){best=a*a+b*b;res=k}}
+ selected=res;redraw()
+ }drag=null};
+p.onclick=e=>{if(!n)return;const [x,y]=coords(e,p),sc=.953*zoom*Math.min(W/M.width,H/M.height);
+ const xx=(x-W*(.5+panX))/sc+M.K[0][2],yy=(y-H*(.5+panY))/sc+M.K[1][2];
+ let best=Infinity;selected=-1;
+ if(xx>=0&&yy>=0&&xx<M.width&&yy<M.height)for(let j=0;j<n;j++){const z=(xx-u[j])**2+(yy-v[j])**2;if(z<best){best=z;selected=j}}
+ redraw()
+};
+for(const el of [c,p])el.addEventListener('wheel',e=>{e.preventDefault();if(!n)return;const [x,y]=coords(e,el),f=Math.max(.55,Math.min(8,zoom*Math.exp(-Math.sign(e.deltaY)*.18)))/zoom;
+ panX=(x/W-.5)*(1-f)+panX*f;panY=(y/H-.5)*(1-f)+panY*f;zoom*=f;redraw()
+},{passive:false});
+$('dual').onclick=()=>{dual=!dual;$('dual').setAttribute('aria-pressed',String(dual));$('left').hidden=!dual;$('stage').classList.toggle('dual',dual);
+ if(dual)loadPhoto();reset(!dual);resize()};
+$('size').oninput=redraw;$('subject').onchange=e=>load(+e.target.value);
+$('prev').onclick=()=>load(ix-1);$('next').onclick=()=>load(ix+1);
+$('front').onclick=()=>{yaw=pitch=0;redraw()};
+$('tilt').onclick=()=>{yaw=-.27;pitch=.14;redraw()};
+$('reset').onclick=()=>{$('size').value=1.1;reset(!dual)};
+window.addEventListener('resize',resize);
+load(Math.max(0,list.findIndex(d=>d.id===(location.hash.slice(1)||'3_2_074'))));
+</script>
+</body>
+</html>
